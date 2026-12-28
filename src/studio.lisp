@@ -1,9 +1,10 @@
 (defpackage #:almighty-bolt-studio
   (:use #:cl)
   (:local-nicknames (#:bolt #:almighty-bolt)
-                    (#:gui-designer #:almighty-bolt-gui-designer)
-                    (#:theme-designer #:almighty-bolt-theme-designer)
-                    (#:emacs #:almighty-bolt/emacs)
+                    (#:gui-designer #:almighty-bolt-studio/gui-designer/designer)
+                    (#:theme-designer #:almighty-bolt-studio/theme-designer)
+                    (#:emacs #:almighty-bolt-studio/emacs)
+                    (#:inspector-pane #:almighty-bolt-studio/inspector-pane)
                     (#:studio-theme #:almighty-bolt-studio/theme)
                     (#:title-bar #:almighty-bolt-studio/title-bar)
                     (#:repl #:almighty-bolt-studio/repl)
@@ -25,7 +26,7 @@
 ;;; Command-Z, in each of its panes; the dock gives a shortcut to the pane last pressed in or that
 ;;; has the keyboard, so it undoes in the designer last used.
 ;;;
-;;; With Emacs connected (emacs/almighty-bolt.el, over Sly), the studio and a buffer are kept in step
+;;; With Emacs connected (emacs/almighty-bolt-studio.el, over Sly), the studio and a buffer are kept in step
 ;;; through the image: Edit Source in the inspector takes Emacs to a picked widget's clause in its
 ;;; view, or to the code that drew it, and point on a clause in Emacs selects its widget here.
 
@@ -453,7 +454,7 @@ a bar of three parts, the latest on the right, and the last in words."
                                  (:agent-log-pane "Agent" (agent-log-pane)))))
                        ;; The inspector of the app running.
                        (inspect-pane ()
-                         (bolt:inspector-pane *running* :id :inspecting
+                         (inspector-pane:inspector-pane *running* :id :inspecting
                                               ;; A widget a view drew, opened in the designer, live.
                                               :edit-view (lambda (name widget)
                                                            (funcall open-view name widget)

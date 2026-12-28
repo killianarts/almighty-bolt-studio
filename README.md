@@ -17,8 +17,30 @@ is made. It is drawn with the library, in the `:almighty` theme of
   is, and its `define-theme` form.
 
 Under them are a REPL in the app's package and the problems found in the wiring.
-[With Emacs connected](https://github.com/killianarts/almighty-bolt/blob/master/docs/reference.md#the-studio-and-emacs),
-the studio and a buffer keep in step.
+
+### Emacs bridge
+
+The studio runs in the Lisp that Sly is connected to, and
+`emacs/almighty-bolt-studio.el` keeps a buffer and the studio in step through it.
+In Emacs:
+
+```elisp
+(load "/path/to/almighty-bolt-studio/emacs/almighty-bolt-studio.el")
+(add-hook 'lisp-mode-hook #'almighty-bolt-studio-mode)
+```
+
+and, once Sly is connected to the Lisp the studio is in,
+`M-x almighty-bolt-studio-bridge-mode`.
+
+### Standalone designers
+
+The GUI designer and theme designer are included in `almighty-bolt-studio` and
+can still be opened directly from the REPL:
+
+```lisp
+(almighty-bolt-studio/gui-designer/designer:open-designer)
+(almighty-bolt-studio/theme-designer:open-designer)
+```
 
 ## Use it
 

@@ -9,8 +9,8 @@
 
 (let ((*standard-output* (make-broadcast-stream))
       (*error-output* (make-broadcast-stream)))
-  (dolist (name '("almighty-bolt/emacs" "almighty-bolt/test-support" "almighty-bolt-almighty"
-                  "almighty-bolt-gui-designer" "almighty-bolt-theme-designer" "almighty-bolt-examples/sign-in" "lisp-unit2"))
+  (dolist (name '("almighty-bolt/test-support" "almighty-bolt-almighty"
+                  "almighty-bolt-examples/sign-in" "lisp-unit2"))
     (asdf:load-system name)))
 
 (defvar *complaints* '())

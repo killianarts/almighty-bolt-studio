@@ -1,7 +1,7 @@
 (defpackage #:almighty-bolt-studio/debug
   (:use #:cl)
   (:local-nicknames (#:bolt #:almighty-bolt)
-                    (#:theme-designer #:almighty-bolt-theme-designer)
+                    (#:theme-designer #:almighty-bolt-studio/theme-designer)
                     (#:studio-theme #:almighty-bolt-studio/theme)
                     (#:chrome #:almighty-bolt-studio/chrome))
   (:export #:events-list

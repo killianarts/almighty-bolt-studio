@@ -7,7 +7,7 @@
                     (#:s #:almighty-bolt/ui/semantics)
                     (#:fake #:almighty-bolt/test-support/fake-context)
                     (#:studio #:almighty-bolt-studio)
-                    (#:emacs #:almighty-bolt/emacs)
+                    (#:emacs #:almighty-bolt-studio/emacs)
                     (#:views #:almighty-bolt/ui/views)
                     (#:theme #:almighty-bolt/ui/theme)
                     #+darwin (#:objc #:almighty-bolt/platform/macos/objc)

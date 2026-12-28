@@ -1,4 +1,4 @@
-.PHONY: deps run test compile-clean shots smoke
+.PHONY: deps run test compile-clean emacs-test emacs-smoke shots smoke
 
 # ASDF looks only in this tree (the studio and vendored/), never in ~/common-lisp/.
 SBCL = sbcl --noinform --non-interactive --no-sysinit --no-userinit
@@ -25,6 +25,23 @@ run:
 # warning.
 test: compile-clean
 	$(SBCL) $(REGISTRY) --eval '(asdf:test-system "almighty-bolt-studio")'
+	$(MAKE) emacs-test
+
+# The Emacs side of the bridge to the studio (emacs/almighty-bolt-studio.el), in real buffers, with
+# ERT in a batch Emacs. Part of make test; skipped, saying so, where there is no emacs.
+emacs-test:
+	@if command -v emacs >/dev/null 2>&1; then \
+	  emacs --batch -Q -L emacs -l emacs/almighty-bolt-studio-tests.el -f ert-run-tests-batch-and-exit; \
+	else echo "The Emacs tests were skipped: there is no emacs on the PATH."; fi
+
+# The bridge to Emacs end to end, over a real Sly: a Lisp with a Slynk server and a batch Emacs
+# connected to it (emacs/smoke.lisp, emacs/smoke.el). SLY= is the directory of sly.el and slynk/,
+# found in Doom's or package.el's place if not given. Skipped, saying why, without Emacs or Sly.
+emacs-smoke:
+	@out=$$(mktemp); \
+	SLY="$(SLY)" $(SBCL_APP) $(REGISTRY) --load emacs/smoke.lisp > $$out 2>&1; \
+	grep -e '^ok' -e '^FAIL' -e 'Emacs bridge check' $$out; \
+	grep -q -e "The Emacs bridge check passed" -e "The Emacs bridge check was skipped" $$out && ! grep -q "^FAIL" $$out; status=$$?; rm -f $$out; exit $$status
 
 compile-clean:
 	$(SBCL) --load scripts/compile-clean.lisp
