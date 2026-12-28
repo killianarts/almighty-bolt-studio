@@ -109,7 +109,8 @@ rest is planned, in the order of the [studio's plan](plan.md).
 - **Theme.**
   - The theme designer as a pane: the seeds, the colours worked out from them,
     the sizes, both modes side by side, readability, and the `define-theme`
-    form. The studio itself is drawn in the library's `:almighty` theme.
+    form. The studio itself is drawn in the `:almighty` theme of
+    `almighty-bolt-almighty`.
 - **Test and agent.**
   - The semantic tree, spoken by VoiceOver on request, the keyboard order drawn
     over the canvas, and checks that every control has a name, that Tab goes in

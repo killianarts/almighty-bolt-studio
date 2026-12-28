@@ -88,8 +88,8 @@ user of.
    chosen, green for what is well), sizes, radii and spacing, and its text
    styles as fonts by role, written as a `define-theme` form in the studio's
    source. After that the theme is the studio's own: nothing is kept in step
-   with Figma. (Done, and then replaced: the studio is drawn in the library's
-   `:almighty` theme, `src/theme.lisp`, in a light window and a dark one.)
+   with Figma. (Done, and then replaced: the studio is drawn in the `:almighty`
+   theme of `almighty-bolt-almighty`, `src/theme.lisp`, in a light window and a dark one.)
 7. **The title bar:** the mark and name, the five modes (each a dock layout of
    its own, kept), the breadcrumb of what is open (view, app, file), whether
    the image is live and which Lisp, Save, and Run Window (the app in a real

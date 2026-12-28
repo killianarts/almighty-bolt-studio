@@ -6,8 +6,8 @@
   :license "MIT"
   :pathname "src"
   :serial t
-  :depends-on ("almighty-bolt" "almighty-bolt/emacs" "almighty-bolt-gui-designer"
-               "almighty-bolt-theme-designer")
+  :depends-on ("almighty-bolt" "almighty-bolt/emacs" "almighty-bolt-almighty"
+               "almighty-bolt-gui-designer" "almighty-bolt-theme-designer")
   :components ((:file "theme")
                (:file "chrome")
                (:file "repl")

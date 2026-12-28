@@ -84,7 +84,7 @@ theme, :flight-manual, picked in Theme; then back to Design, which picks."
         (snapshot:click-control host :modes :fx (/ 1/2 (length +modes+)))
         ;; The app drawn light, as the prototype's frames draw it, whatever the studio is.
         (press-node host :canvas-theme)
-        (press-node host nil :role :menu-item :name ":LIGHT")
+        (press-node host nil :role :menu-item :name ":ALMIGHTY")
         (press-node host :sign-in)
         (loop :for mode :in +modes+
               :for i :from 0

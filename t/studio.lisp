@@ -73,10 +73,36 @@ inside every clip it is in."
                       (over index) (every #'over clips))
                  (setf color (core:display-list-color list index)))))))))
 
+(defun face-at (screen x y)
+  "The color at its top of the last face SCREEN draws over the point X, Y, inside every clip it is in."
+  (let ((list (screen-list screen)) (clips '()) (color nil))
+    (flet ((over (index)
+             (let ((left (core:display-list-x list index)) (top (core:display-list-y list index)))
+               (and (<= left x) (< x (+ left (core:display-list-width list index)))
+                    (<= top y) (< y (+ top (core:display-list-height list index)))))))
+      (dotimes (index (core:display-list-count list) color)
+        (let ((kind (core:display-list-kind list index)))
+          (cond ((= kind core:+command-clip+) (push index clips))
+                ((= kind core:+command-unclip+) (pop clips))
+                ((and (= kind core:+command-rounded-gradient+) (over index) (every #'over clips))
+                 (setf color (core:display-list-color list index)))))))))
+
+(defun face-of-a-button (theme)
+  "The color at its top of the face of a button in THEME, in an app of its own."
+  (let ((screen (%make-screen (app:make-app-instance
+                               (lambda ()
+                                 (lambda ()
+                                   (bolt:with-theme (theme) (bolt:button "Go" :id :go)))))
+                              (fake:make-fake-context :width 200f0 :height 100f0)
+                              (core:make-display-list) nil)))
+    (draw screen)
+    (multiple-value-bind (x y w h) (core:lookup-target (screen-app screen) :go)
+      (face-at screen (+ x (/ w 2)) (+ y (/ h 2))))))
+
 (defun middle-color (screen session id within)
   "The colour drawn at the middle of the thing ID inside WITHIN."
   (destructuring-bind (x y w h) (s:node-bounds (m:find-node session :id id :within within))
-    (color-at screen (+ x (/ w 2)) (+ y (/ h 2)))))
+    (face-at screen (+ x (/ w 2)) (+ y (/ h 2)))))
 
 (define-test the-studio-is-in-almighty-and-what-it-designs-in-the-windows-theme ()
   (multiple-value-bind (screen session) (open-studio)
@@ -99,7 +125,7 @@ inside every clip it is in."
                                   (s:node-name (m:find-node session :id :canvas-caption-words))))
              ;; The button on the canvas is as the app would draw it, in the window's theme, and
              ;; not in the studio's.
-             (assert-eql (bolt:theme-setting (bolt:find-theme appearance) :button)
+             (assert-eql (face-of-a-button (bolt:window-theme appearance))
                          (middle-color screen session :button-1 :canvas)
                          appearance)))
       (let ((almighty (bolt:find-theme :almighty)))
@@ -116,8 +142,8 @@ inside every clip it is in."
       (dotimes (i 3) (draw screen))
       (multiple-value-bind (px py) (core:lookup-target (screen-app screen) :running)
         (multiple-value-bind (x y w h) (core:lookup-target studio:*running* :plus)
-          (assert-eql (bolt:theme-setting (bolt:find-theme appearance) :button)
-                      (color-at screen (+ px x (/ w 2)) (+ py y (/ h 2)))
+          (assert-eql (face-of-a-button (bolt:window-theme appearance))
+                      (face-at screen (+ px x (/ w 2)) (+ py y (/ h 2)))
                       appearance))))))
 
 (define-test the-colors-of-what-is-well-or-wrong-can-be-made-out-in-the-studios-theme ()
@@ -464,7 +490,7 @@ ACROSS of the way along it."
            (button-color ()
              (multiple-value-bind (px py) (core:lookup-target (screen-app screen) :running)
                (multiple-value-bind (x y w h) (core:lookup-target studio:*running* :plus)
-                 (color-at screen (+ px x (/ w 2)) (+ py y (/ h 2)))))))
+                 (face-at screen (+ px x (/ w 2)) (+ py y (/ h 2)))))))
       (unwind-protect
            (progn
              (setf (core:context-appearance (screen-context screen)) :light)
@@ -483,13 +509,21 @@ ACROSS of the way along it."
              (assert-equal "Count 1" (inner :count))
              (assert-equal "BUTTON :PLUS" (selected-what session))
              ;; The app drawn dark in a light window, and as the window again.
-             (assert-eql (bolt:theme-setting (bolt:find-theme :light) :button) (button-color))
-             (m:set-value session ":DARK" :id :canvas-theme)
+             (assert-eql (face-of-a-button :almighty) (button-color))
+             (m:set-value session ":ALMIGHTY-DARK" :id :canvas-theme)
              (dotimes (i 3) (draw screen))
-             (assert-eql (bolt:theme-setting (bolt:find-theme :dark) :button) (button-color))
+             (assert-eql (face-of-a-button :almighty-dark) (button-color))
              (m:set-value session ":SYSTEM" :id :canvas-theme)
              (dotimes (i 3) (draw screen))
-             (assert-eql (bolt:theme-setting (bolt:find-theme :light) :button) (button-color))
+             (assert-eql (face-of-a-button :almighty) (button-color))
+             ;; A theme defined while the studio is open is one to pick.
+             (bolt:define-theme :test-on-canvas (:base :almighty) :button "#1f6fd0")
+             (dotimes (i 3) (draw screen))
+             (m:set-value session ":TEST-ON-CANVAS" :id :canvas-theme)
+             (dotimes (i 3) (draw screen))
+             (assert-eql (face-of-a-button :test-on-canvas) (button-color))
+             (m:set-value session ":SYSTEM" :id :canvas-theme)
+             (dotimes (i 3) (draw screen))
              ;; Sample: the view drawn alone, the app not running there; Live, back as it was.
              (m:set-value session "SAMPLE DATA" :id :canvas-data)
              (assert-false studio:*running*)
@@ -580,14 +614,14 @@ ACROSS of the way along it."
              (destructuring-bind (x y w h)
                  (s:node-bounds (m:find-node session :id :selection-tag-text))
                (declare (ignore w h))
-               (assert-eql (bolt:theme-setting (bolt:find-theme (core:context-appearance
+               (assert-eql (bolt:theme-setting (bolt:window-theme (core:context-appearance
                                                                  (screen-context screen)))
                                                :text)
                            (color-at screen (- x 2) (+ y 1))))
              ;; And its brackets.
              (multiple-value-bind (px py) (core:lookup-target (screen-app screen) :running)
                (multiple-value-bind (x y) (core:lookup-target studio:*running* :plus)
-                 (assert-eql (bolt:theme-setting (bolt:find-theme (core:context-appearance
+                 (assert-eql (bolt:theme-setting (bolt:window-theme (core:context-appearance
                                                                    (screen-context screen)))
                                                  :text)
                              (color-at screen (+ px x -1) (+ py y -1)))))
@@ -1818,10 +1852,9 @@ its spaces, with START."
   (multiple-value-bind (screen session) (open-studio)
     (declare (ignore screen))
     (to-mode session "THEME")
-    ;; The themes there are to start from, the dark and the light first, and not the studio's own.
+    ;; The themes there are to start from, those of a light window and of a dark one first.
     (let ((options (s:node-property (m:find-node session :id :themes) :options)))
-      (assert-equal '(":DARK" ":LIGHT") (subseq options 0 2))
-      (assert-false (member ":STUDIO-DARK" options :test #'string=)))
+      (assert-equal '(":ALMIGHTY" ":ALMIGHTY-DARK") (subseq options 0 2)))
     ;; The settings in the studio's rows: the key in capitals, where the value comes from, a line.
     (assert-equal "FONT-SIZE" (name-of session :key (list :row :font-size)))
     (assert-equal "DEFAULT" (name-of session :font-size-source))
@@ -1829,11 +1862,11 @@ its spaces, with START."
     ;; Named, the theme is called so on the rail.
     (m:set-value session "sea" :id :name)
     (assert-equal "THEME ■ :SEA" (name-of session :rail-words))
-    ;; Started from the light theme, its corners typed, and given.
-    (m:set-value session ":LIGHT" :id :themes)
+    ;; Started from another theme, its corners typed, and given.
+    (m:set-value session ":ALMIGHTY-DARK" :id :themes)
     (m:set-value session "2" :id :radius)
     (assert-true (shown-p session :radius-given))
-    (assert-true (search "(:base :light)" (s:node-value (m:find-node session :id :source))))
+    (assert-true (search "(:base :almighty-dark)" (s:node-value (m:find-node session :id :source))))
     (assert-true (search ":radius 2" (s:node-value (m:find-node session :id :source))))))
 
 (define-test debug-lists-what-the-app-was-given-its-frames-its-state-and-what-it-means ()

@@ -7,8 +7,8 @@
 
 (in-package #:almighty-bolt-studio/theme)
 
-;;; The studio is drawn in the library's :almighty theme, in a light window and in a dark one: it is
-;;; what an app in that theme looks like. What the studio designs is drawn in the window's own theme,
+;;; The studio is drawn in the :almighty theme of almighty-bolt-almighty, in a light window and in a
+;;; dark one: it is what an app in that theme looks like. What the studio designs is drawn in the window's own theme,
 ;;; or in the one picked for it.
 
 (defparameter +studio-theme+ :almighty

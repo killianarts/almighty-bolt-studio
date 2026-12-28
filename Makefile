@@ -6,14 +6,16 @@ REGISTRY = --eval '(require :asdf)' \
 	--eval '(asdf:initialize-source-registry (list :source-registry (list :tree (uiop:getcwd)) :ignore-inherited-configuration))'
 SBCL_APP = sbcl --noinform --disable-debugger --no-sysinit --no-userinit
 
-# almighty-bolt in vendored/: the checkout beside this one, if there is one, so that a change to the
-# library is the studio's at once, or else a clone, with what it needs fetched by vend.
+# almighty-bolt and the design system the studio is drawn in, almighty-bolt-almighty, in vendored/:
+# the checkouts beside this one, if there are, so that a change to either is the studio's at once, or
+# else clones. Then what the library needs, if it has not got it.
 deps:
 	mkdir -p vendored
-	@if [ -e vendored/almighty-bolt ]; then echo "vendored/almighty-bolt is there already."; \
-	elif [ -d ../almighty-bolt ]; then ln -s ../../almighty-bolt vendored/almighty-bolt; \
-	else git clone git@github.com:killianarts/almighty-bolt.git vendored/almighty-bolt \
-	  && $(MAKE) -C vendored/almighty-bolt deps; fi
+	@for name in almighty-bolt almighty-bolt-almighty; do \
+	  if [ -e vendored/$$name ]; then echo "vendored/$$name is there already."; \
+	  elif [ -d ../$$name ]; then ln -s ../../$$name vendored/$$name; \
+	  else git clone git@github.com:killianarts/$$name.git vendored/$$name || exit 1; fi; done
+	@[ -e vendored/almighty-bolt/vendored/lisp-unit2 ] || $(MAKE) -C vendored/almighty-bolt third-party
 
 # The studio in a window.
 run:

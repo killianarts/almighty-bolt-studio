@@ -141,7 +141,7 @@ a bar of three parts, the latest on the right, and the last in words."
                          (zoom 1)
                          (canvas-mode :design)
                          ;; Whether the app runs on the canvas (:live) or the view is drawn alone
-                         ;; (:sample), and the appearance it is drawn in (NIL: the window's).
+                         ;; (:sample), and the theme it is drawn in (NIL: the window's).
                          (data :live)
                          (look nil)
                          ;; Whether the canvas's backdrop shows its grid, and true for the frame
@@ -200,14 +200,14 @@ a bar of three parts, the latest on the right, and the last in words."
                          (bolt:stack (:id :canvas-part :flex 1)
                            (chrome:backdrop :canvas-backdrop :grid grid)
                            (setf *running*
-                                 (bolt:with-theme ((or look (bolt:appearance)))
+                                 (bolt:with-theme ((or look (bolt:window-theme (bolt:appearance))))
                                    ;; The selection marked in the window's text colour, its tag
                                    ;; in the studio's small capitals.
                                    (let ((gui-designer:*window-lights* :rings)
                                          (bolt:*mark-color* :text)
                                          (bolt:*tag-font* chrome:+small+))
                                      (funcall canvas :app (and (eq data :live) constructor)
-                                                     :zoom zoom :mode canvas-mode :appearance look
+                                                     :zoom zoom :mode canvas-mode :theme look
                                                      :sizes nil :title #'window-title
                                                      :back nil :top 64
                                                      :shadow studio-theme:+popover-shadow+
@@ -288,11 +288,13 @@ a bar of three parts, the latest on the right, and the last in words."
                                                        "The zoom the app is shown at"))
                                    (separator 2)
                                    (word :canvas-theme-word "THEME")
-                                   (setf look (setting :canvas-theme '(":SYSTEM" ":LIGHT" ":DARK" ":AQUA" ":SYSTEM-6" ":GENERA"
-                                                                       ":ALMIGHTY" ":ALMIGHTY-LISP" ":ALMIGHTY-DARK" ":STUDIO" ":STUDIO-PAPER")
-                                                       '(nil :light :dark :aqua :system-6 :genera
-                                                         :almighty :almighty-lisp :almighty-dark :studio :studio-paper) look
-                                                       "The theme the app is drawn in"))
+                                   ;; The window's, and every theme there is: those of each design
+                                   ;; system that is loaded, and the app's.
+                                   (let ((themes (bolt:theme-names)))
+                                     (setf look (setting :canvas-theme
+                                                         (cons ":SYSTEM" (mapcar #'prin1-to-string themes))
+                                                         (cons nil themes) look
+                                                         "The theme the app is drawn in")))
                                    (separator 3)
                                    (setf data (setting :canvas-data '("LIVE DATA" "SAMPLE DATA")
                                                        '(:live :sample) data
@@ -418,8 +420,9 @@ a bar of three parts, the latest on the right, and the last in words."
                              (bolt:column (:id :watch-column :gap 28 :fill t :cross-align :stretch)
                                (debug:state-changes *running*)
                                (debug:semantics *running*)
-                               (debug:accessibility *running*
-                                                    (bolt:find-theme (or look (bolt:appearance))))))))
+                               (debug:accessibility
+                                *running*
+                                (bolt:find-theme (or look (bolt:window-theme (bolt:appearance)))))))))
                        (frame-pane ()
                          (bolt:padding (:id :frame-part :all 16 :flex 1)
                            (bolt:row (:id :frame-row :gap 32 :fill t)
