@@ -4,8 +4,8 @@
 ;;;; there at 100% and at 200%, made again when its code is compiled, and a pane moved by its tab's
 ;;;; menu, shown as VoiceOver's Show Menu (Narrator's Show Context Menu) shows it. From the repository
 ;;;; root:
-;;;;   make studio-smoke
-;;;; and on Windows, which has no make, as the Makefile's studio-smoke target runs it. It says "The
+;;;;   make smoke
+;;;; and on Windows, which has no make, as the Makefile's smoke target runs it. It says "The
 ;;;; studio check passed" when every check holds. On a Mac the process has to be allowed to use the
 ;;;; API (System Settings, Privacy & Security, Accessibility: the terminal it was started from); if it
 ;;;; is not, it says that the check was skipped and why. What is left to a person: an input method's
@@ -13,7 +13,9 @@
 
 (asdf:load-system "almighty-bolt-studio")
 (asdf:load-system "almighty-bolt-examples")
-(load (merge-pathnames #+darwin "examples/ax-client.lisp" #+win32 "examples/uia-client.lisp" (uiop:getcwd)))
+;; The library's clients of the two APIs, beside its examples: files, not a system.
+(load (asdf:system-relative-pathname "almighty-bolt-examples"
+                                     #+darwin "ax-client.lisp" #+win32 "uia-client.lisp"))
 
 (defpackage #:almighty-bolt-studio/smoke
   (:use #:cl #+darwin #:almighty-bolt-examples/ax-client)
@@ -30,7 +32,7 @@
 (in-package #:almighty-bolt-studio/smoke)
 
 (defparameter *counter-file*
-  (merge-pathnames "examples/counter.lisp" (uiop:getcwd))
+  (asdf:system-relative-pathname "almighty-bolt-examples" "counter.lisp")
   "The counter example, which is put back as it was after it is changed here.")
 
 (defvar *failures* 0)

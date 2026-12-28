@@ -72,7 +72,9 @@ the frame it came in; those of the frame PICKED marked. Returns the frame of the
               :do (let ((chosen (eql frame picked)))
                     (when (bolt:pressable (:id (list :event-row i) :selected chosen :radius 0
                                            :left 12 :right 12 :top 3 :bottom 3
-                                           :color :background :selected-color :text
+                                           ;; Lines of a log, not a face each: nothing behind
+                                           ;; one but when the pointer is on it.
+                                           :color "#00000000" :selected-color :text
                                            :name (format nil "~(~a~) ~a, frame ~d" kind words frame))
                             (bolt:row (:id :event-parts :gap 8 :cross-align :center :fill t)
                               (bolt:padding (:id :event-kind-room :width 44)

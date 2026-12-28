@@ -4,6 +4,7 @@
   :author "Micah Killian"
   :maintainer "Micah Killian <micah@almightylisp.com>"
   :license "MIT"
+  :pathname "src"
   :serial t
   :depends-on ("almighty-bolt" "almighty-bolt/emacs" "almighty-bolt-gui-designer"
                "almighty-bolt-theme-designer")

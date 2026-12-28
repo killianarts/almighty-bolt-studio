@@ -179,6 +179,7 @@ a bar of three parts, the latest on the right, and the last in words."
                   (gui-designer:*heading* 'chrome:section-header)
                   ;; And the catalogue's tiles with the studio's icons.
                   (gui-designer:*tile-icon* 'chrome:tile-icon)
+                  (gui-designer:*ok-color* (studio-theme:tool-color :ok))
                   ;; The theme designer's headings, rows, small words and dots as the studio's.
                   (theme-designer:*heading* 'chrome:section-header)
                   (theme-designer:*row* 'chrome:setting-row)
@@ -214,7 +215,7 @@ a bar of three parts, the latest on the right, and the last in words."
                          (funcall view-keys))
                        ;; Under the window, in the studio's theme again: what the canvas is.
                        (canvas-caption (width)
-                         (bolt:with-theme ((studio-theme:studio-theme))
+                         (bolt:with-theme (studio-theme:+studio-theme+)
                            (bolt:padding (:id :canvas-caption :top 12 :max-width width)
                              (bolt:paragraph (chrome:caps "Drawn by the library, live: what you see is what the app draws. Drop a widget to insert it; ⌘-click to try it.")
                                              :id :canvas-caption-words :font chrome:+small+
@@ -392,8 +393,7 @@ a bar of three parts, the latest on the right, and the last in words."
                        (themes-bar ()
                          (bolt:panel (:id :themes-bar :color :background :radius 0 :left 16 :right 16
                                       :height 56)
-                           (theme-part :themes :hide (lambda (name)
-                                                       (member name '(:studio-light :studio-dark))))))
+                           (theme-part :themes)))
                        ;; Debug's: the events given to the app on the canvas, its frames, the frame
                        ;; picked in either, and its state, what it means and whether it can be read.
                        (pick-frame (frame)
@@ -558,10 +558,13 @@ a bar of three parts, the latest on the right, and the last in words."
                                  (format nil "~d problem~:p" (wire:problem-count facts))
                                  (format nil "Undo ~d" (getf facts :undo))))))
 
-                ;; The studio in its own theme, light or dark as the system is; what it designs, in
+                ;; The studio in its theme, in a light window and a dark one; what it designs, in
                 ;; the window's own (see the canvas).
-                (bolt:with-theme ((studio-theme:studio-theme))
+                (bolt:with-theme (studio-theme:+studio-theme+)
                  (let ((chrome:*header-counts* header-counts))
+                 ;; On the page's color, without the theme's texture, which panels of that color
+                 ;; (the designers') would cover here and there.
+                 (bolt:panel (:id :studio-page :color :background :radius 0 :flex 1)
                   (bolt:column (:id :studio :fill t :cross-align :stretch)
                     (multiple-value-bind (now save-pressed run-pressed)
                         (title-bar:title-bar
@@ -631,7 +634,7 @@ a bar of three parts, the latest on the right, and the last in words."
                             mode :design
                             (getf layouts :design) (bolt:show-pane (bolt:show-pane (getf layouts :design)
                                                                                    :canvas-pane)
-                                                                   :options-pane))))))))))))))
+                                                                   :options-pane)))))))))))))))
 
 (defparameter +window-size+ '(1728 1117)
   "The width and height, in points, of the window the studio opens in: the prototype's, which has room

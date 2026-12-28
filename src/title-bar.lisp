@@ -80,9 +80,7 @@ whether Run Window was pressed."
                                              the running app as it is made."
                                                (getf about :live))
                                        "No view is live in this image.")))
-          (when (bolt:pressable (:id :title-save :all 8 :radius 4 :border-color :field-border
-                                 :tooltip "Save the view")
-                  (bolt:label "SAVE" :id :title-save-words :font :button))
+          (when (bolt:button "SAVE" :id :title-save :style :secondary :tooltip "Save the view")
             (setf save t))
           (when (bolt:button "RUN WINDOW" :id :run-window :enabled runnable)
             (setf run t))))

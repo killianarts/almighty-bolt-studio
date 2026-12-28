@@ -9,6 +9,7 @@
                     (#:studio #:almighty-bolt-studio)
                     (#:emacs #:almighty-bolt/emacs)
                     (#:views #:almighty-bolt/ui/views)
+                    (#:theme #:almighty-bolt/ui/theme)
                     #+darwin (#:objc #:almighty-bolt/platform/macos/objc)
                     (#:host #:almighty-bolt/host)
                     #+darwin (#:macos-host #:almighty-bolt/platform/macos/host)
@@ -77,13 +78,13 @@ inside every clip it is in."
   (destructuring-bind (x y w h) (s:node-bounds (m:find-node session :id id :within within))
     (color-at screen (+ x (/ w 2)) (+ y (/ h 2)))))
 
-(define-test the-studio-is-in-its-own-theme-and-what-it-designs-in-the-windows ()
+(define-test the-studio-is-in-almighty-and-what-it-designs-in-the-windows-theme ()
   (multiple-value-bind (screen session) (open-studio)
     (m:click session :id :add-button :within :left)
     (flet ((check (appearance background panel)
              (setf (core:context-appearance (screen-context screen)) appearance)
              (draw screen)
-             ;; The title bar is white, or black in the dark, and so are the panes under it.
+             ;; The title bar is the theme's page, in a dark window too, and so are the panes.
              (assert-eql (bolt:parse-color background) (color-at screen 1 1) appearance)
              (destructuring-bind (x y w h) (s:node-bounds (m:find-node session :id :left))
                (declare (ignore w h))
@@ -97,12 +98,14 @@ inside every clip it is in."
              (assert-true (search "DRAWN BY THE LIBRARY"
                                   (s:node-name (m:find-node session :id :canvas-caption-words))))
              ;; The button on the canvas is as the app would draw it, in the window's theme, and
-             ;; not in the studio's black or white.
+             ;; not in the studio's.
              (assert-eql (bolt:theme-setting (bolt:find-theme appearance) :button)
                          (middle-color screen session :button-1 :canvas)
                          appearance)))
-      (check :light "#ffffff" "#f2f2f2")
-      (check :dark "#000000" "#1e1e1e"))))
+      (let ((almighty (bolt:find-theme :almighty)))
+        (dolist (appearance '(:light :dark))
+          (check appearance (bolt:theme-setting almighty :background)
+                 (bolt:theme-setting almighty :panel)))))))
 
 (define-test the-app-in-the-app-pane-is-in-the-windows-theme-not-the-studios ()
   (multiple-value-bind (screen session) (open-studio)
@@ -117,35 +120,32 @@ inside every clip it is in."
                       (color-at screen (+ px x (/ w 2)) (+ py y (/ h 2)))
                       appearance))))))
 
-(define-test the-studios-theme-is-the-prototypes ()
-  ;; What was imported from the prototype's design system: its greys, the line between parts, what
-  ;; is well, its corners and its fonts, which are the system's own.
-  (let ((light (bolt:find-theme :studio-light))
-        (dark (bolt:find-theme :studio-dark)))
-    (assert-eql (bolt:parse-color "#f2f2f2") (bolt:theme-setting light :panel))
-    (assert-eql (bolt:parse-color "#1e1e1e") (bolt:theme-setting dark :panel))
-    (assert-eql (bolt:parse-color "#000000") (bolt:theme-setting light :row-selected))
-    (assert-eql 4f0 (float (bolt:theme-setting light :radius) 1f0))
-    (assert-equal "System" (bolt:theme-setting light :font-name))
-    (assert-equal "System Mono" (first (bolt:theme-setting dark :code-font))))
-  ;; The colours of the chrome a theme has no setting for, light or dark as the window is.
-  (flet ((tool (appearance name)
-           (let ((app (app:make-app-instance
-                       (lambda ()
-                         (lambda ()
-                           (bolt:label (almighty-bolt-studio/theme:tool-color name) :id :color)))))
-                 (context (fake:make-fake-context :width 200f0 :height 100f0))
-                 (said nil))
-             (setf (core:context-appearance context) appearance)
-             (core:settle-frame app context (core:make-display-list :capacity 256))
-             (s:walk-nodes (lambda (node)
-                             (when (eq (s:node-id node) :color)
-                               (setf said (s:node-name node))))
-                           (core:accessibility-tree app))
-             said)))
-    (assert-equal "#e4e4e4" (tool :light :line))
-    (assert-equal "#2b2b2b" (tool :dark :line))
-    (assert-equal "#3dd68c" (tool :light :ok))))
+(define-test the-colors-of-what-is-well-or-wrong-can-be-made-out-in-the-studios-theme ()
+  ;; The colors of the chrome that a theme has no setting for, on what they are drawn on: 3 to 1, as
+  ;; WCAG asks of what is not text.
+  (let ((theme (bolt:find-theme almighty-bolt-studio/theme:+studio-theme+)))
+    (dolist (name '(:ok :warn :danger :line-strong))
+      (dolist (ground '(:background :panel))
+        (assert-true (<= 3 (theme:contrast-ratio
+                            (bolt:parse-color (almighty-bolt-studio/theme:tool-color name))
+                            (bolt:theme-setting theme ground)))
+                     name ground)))))
+
+(defun ground-at (screen x y)
+  "The color under the words at the point X, Y: every rectangle and face drawn over it, one over the
+other as much as it covers (of a face lit from its top to its foot, the color at its top)."
+  (let ((list (screen-list screen)) (ground #x000000FF))
+    (dotimes (index (core:display-list-count list) ground)
+      (let ((left (core:display-list-x list index)) (top (core:display-list-y list index)))
+        (when (and (member (core:display-list-kind list index)
+                           (list core:+command-rect+ core:+command-rounded-rect+
+                                 core:+command-rounded-gradient+))
+                   (<= left x) (< x (+ left (core:display-list-width list index)))
+                   (<= top y) (< y (+ top (core:display-list-height list index))))
+          (let ((color (core:display-list-color list index)))
+            (setf ground (theme:with-alpha (theme:mix-colors ground (theme:with-alpha color 255)
+                                                             (/ (logand color #xFF) 255))
+                                           255))))))))
 
 (define-test the-designers-parts-are-panes-each-kept-while-it-is-hidden ()
   (multiple-value-bind (screen session) (open-studio)
@@ -353,6 +353,32 @@ inside every clip it is in."
         (pointer screen :down x y)
         (pointer screen :up x y)
         (dotimes (i 3) (draw screen))))))
+
+(define-test what-is-chosen-in-wire-and-debug-can-be-read ()
+  ;; The words of a chosen row are light, so its face is dark; a row of Debug's log that is not
+  ;; chosen has no face, and shows the page.
+  (multiple-value-bind (screen session) (open-studio)
+    (flet ((face (id)
+             ;; Just inside its left edge, half way down, where it has no words.
+             (destructuring-bind (x y w h) (s:node-bounds (m:find-node session :id id))
+               (declare (ignore w))
+               (ground-at screen (+ x 5) (+ y (/ h 2)))))
+           (contrast (color setting)
+             (theme:contrast-ratio color (bolt:theme-setting (bolt:find-theme :almighty) setting))))
+      (unwind-protect
+           (progn
+             (emacs:point-in-view "tiny-view" "almighty-bolt-studio/t/studio" "plus")
+             (dotimes (i 3) (draw screen))
+             (to-mode session "WIRE")
+             (assert-true (<= 4.5 (contrast (face '(:view-row tiny-view)) :button-text)))
+             (to-mode session "DESIGN")
+             (run-in-studio session 'make-viewed)
+             (press-in-running screen :plus)
+             (to-mode session "DEBUG")
+             (assert-true (<= 4.5 (contrast (face '(:event-row 0)) :text)))
+             (m:click session :id '(:event-row 0))
+             (assert-true (<= 4.5 (contrast (face '(:event-row 0)) :background))))
+        (views:set-view 'tiny-view *tiny-view*)))))
 
 (defun in-running (screen id fraction &optional (across 1/2))
   "The point on the canvas FRACTION of the way down the widget ID of the app running there, and
@@ -774,10 +800,11 @@ ACROSS of the way along it."
                           (lisp-implementation-version))
                   (words-of session :lisp))
     (assert-equal "No view is live in this image." (lisp-help session))
-    (flet ((dot () (destructuring-bind (x y w h) (s:node-bounds (m:find-node session :id :live-dot))
-                     (color-at screen (+ x (/ w 2)) (+ y (/ h 2))))))
-      ;; Grey while no view is live (the window is dark).
-      (assert-eql (bolt:parse-color "#565656") (dot))
+    (flet ((dot (&optional (id :live-dot))
+             (destructuring-bind (x y w h) (s:node-bounds (m:find-node session :id id))
+               (color-at screen (+ x (/ w 2)) (+ y (/ h 2))))))
+      ;; Gray while no view is live, and green while one is.
+      (assert-eql (bolt:parse-color (almighty-bolt-studio/theme:tool-color :line-strong)) (dot))
       (unwind-protect
            (progn
              ;; From Theme, point in Emacs on a view's widget: Design, with that view, live.
@@ -792,7 +819,9 @@ ACROSS of the way along it."
                            (words-of session :where))
              (assert-equal "The view tiny-view is live in this image: an edit changes the running app as it is made."
                            (lisp-help session))
-             (assert-eql (bolt:parse-color "#3dd68c") (dot))
+             (assert-eql (bolt:parse-color (almighty-bolt-studio/theme:tool-color :ok)) (dot))
+             ;; The designer's own dot, by its wiring, is the same green.
+             (assert-eql (dot) (dot :wiring-dot))
              ;; The app run says whose it is, and that it runs in the image, live.
              (run-in-studio session 'make-viewed)
              (assert-equal "VIEW ■ TINY-VIEW ■ STUDIO ■ T/STUDIO.LISP"
@@ -877,7 +906,7 @@ ACROSS of the way along it."
       (assert-true (s:node-property (m:find-node session :id :palette-search) :focused))
       ;; In a pane too narrow for them all (a small window's), the settings and then the tools are
       ;; cut off; Design and Run show whole.
-      (resize screen 1100)
+      (resize screen 1000)
       (let ((run (ignore-errors (m:find-node session :id :run-tool))))
         (assert-true (or (null run) (s:node-property run :hidden))))
       (let ((tabs (m:find-node session :id :canvas-mode)))

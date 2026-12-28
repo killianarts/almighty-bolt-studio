@@ -34,12 +34,12 @@ the frame it is, or NIL."
       (loop :for (name count) :in views
             :do (when (bolt:pressable (:id (list :view-row name) :selected (eq name open)
                                        :radius 0 :left 12 :right 12 :top 5 :bottom 5
-                                       :color :background
+                                       :color :background :selected-color :text
                                        :name (format nil "View ~(~a~), ~d wire~:p" name count)
                                        :tooltip (format nil "~(~s~): ~d of its widgets wired. ~
                                                              Press to open it."
                                                         name count))
-                      ;; Chosen, on the selection's fill, in the colour words on it take.
+                      ;; Chosen, on a face as dark as the words of the rest, in the color of words on it.
                       (let ((dim (if (eq name open) :button-text :dim-text)))
                         (bolt:row (:id :view-row-parts :gap 8 :cross-align :center :fill t)
                           (bolt:label "VIEW" :id :view-kind :font chrome:+small+ :color dim)
@@ -216,7 +216,7 @@ ring."
                       (bolt:panel (:id (list :dot i) :radius 4 :width 8 :height 8
                                    :color (studio-theme:tool-color :ok)))
                       (bolt:panel (:id (list :dot i) :radius 4 :width 8 :height 8
-                                   :border-color (studio-theme:tool-color :line-strong))))
+                                   :color :background :border-color (studio-theme:tool-color :line-strong))))
                   (bolt:label (chrome:caps words) :id (list :words i) :font chrome:+small+
                                                   :color :dim-text))))))
 
@@ -404,7 +404,7 @@ the frame it is, or NIL."
                         (bolt:panel (:id :wire-dot :radius 4 :width 8 :height 8
                                      :color (studio-theme:tool-color :ok)))
                         (bolt:panel (:id :wire-dot :radius 4 :width 8 :height 8
-                                     :border-color (studio-theme:tool-color :line-strong))))
+                                     :color :background :border-color (studio-theme:tool-color :line-strong))))
                     (bolt:column (:id :wire-ends :gap 2)
                       (bolt:label (format nil "~:@(~s~)" id) :id :wire-id :font chrome:+small+
                                                              :color (if keys :text :dim-text))
@@ -634,7 +634,7 @@ it and whether it fits, and what the image knows."
                       (bolt:panel (:id :problem-dot :radius 4 :width 8 :height 8
                                    :color (studio-theme:tool-color color)))
                       (bolt:panel (:id :problem-dot :radius 4 :width 8 :height 8
-                                   :border-color (studio-theme:tool-color :line-strong))))
+                                   :color :background :border-color (studio-theme:tool-color :line-strong))))
                   (bolt:label (chrome:caps where) :id :problem-where :font chrome:+small+
                                                   :color :dim-text)
                   (bolt:paragraph words :id :problem-words :flex 1))))))
